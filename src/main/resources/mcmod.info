@@ -1,0 +1,10 @@
+[
+  {
+    "modid": "gemma_addon",
+    "name": "Gemma Addon",
+    "description": "Additional Gemma HUD providers for magic, technology, logistics and vanilla targets.",
+    "version": "1.0.0",
+    "mcversion": "1.12.2",
+    "dependencies": ["gemma"]
+  }
+]

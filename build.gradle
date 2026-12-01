@@ -1,0 +1,64 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:3.0.197' }
+}
+// ForgeGradle 3 probes its repositories even with --offline unless told otherwise.
+if (gradle.startParameter.offline) System.setProperty('net.minecraftforge.gradle.test_certs', 'false')
+apply plugin: 'net.minecraftforge.gradle'
+
+version = '1.0.0' // User-pinned; do not change without explicit approval.
+group = 'io.github.gemmaaddon'
+archivesBaseName = 'gemma-addon-1.12.2'
+sourceCompatibility = targetCompatibility = '1.8'
+
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+}
+
+repositories {
+    // Reuse the legacy ForgeGradle mapping cache when working offline.
+    maven { url = file('gradle-local-repo') }
+    ['mcp_repo', 'bundeled_repo', 'minecraft_repo', 'minecraft_user_repo'].each { cache ->
+        maven { url = new File(gradle.gradleUserHomeDir, "caches/forge_gradle/${cache}") }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
+    compileOnly files(
+            'libs/Gemma-1.12.2-2.0.0.jar',
+            'libs/Botaniverse 1.1-1.jar',
+            'libs/botania-r1.10-377.jar',
+            'libs/Thaumcraft-1.12.2-6.1.BETA26.jar',
+            'libs/mythicbotany_legacy-1.0.6.jar',
+            'libs/ae2-uel-v0.56.7.jar',
+            'libs/environmentaltech-1.12.2-2.1.0.0.jar',
+            'libs/valkyrielib-1.12.2-2.1.0.0.jar',
+            'libs/FluxNetworks-1.12.2-4.1.1.34.jar')
+}
+
+tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
+task verifyModVersion {
+    doLast {
+        if (project.version.toString() != '1.0.0') {
+            throw new GradleException('Gemma Addon is pinned to version 1.0.0.')
+        }
+        def metadata = new groovy.json.JsonSlurper().parse(file('src/main/resources/mcmod.info'))
+        def declaration = file('src/main/java/io/github/gemmaaddon/GemmaAddon.java').getText('UTF-8')
+        def versionConstant = (declaration =~ /VERSION\s*=\s*"([^"]+)"/)
+        if (metadata.find { it.modid == 'gemma_addon' }?.version != project.version
+                || !versionConstant.find() || versionConstant.group(1) != project.version) {
+            throw new GradleException('Gemma Addon versions must match in build.gradle, mcmod.info and GemmaAddon.java.')
+        }
+    }
+}
+jar {
+    dependsOn verifyModVersion
+    manifest.attributes('Implementation-Title': 'Gemma Addon', 'Implementation-Version': project.version,
+            'FMLCorePlugin': 'io.github.gemmaaddon.core.SlotFormatCore', 'FMLCorePluginContainsFMLMod': 'true')
+    finalizedBy 'reobfJar'
+}
