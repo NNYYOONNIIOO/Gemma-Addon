@@ -27,3 +27,8 @@ forge*changelog.txt
 # Local mod dependencies
 libs/*.jar
 gradle-local-repo/
+
+# Local-only project files
+/AGENTS.md
+/README.md
+/prepare-deps.ps1
